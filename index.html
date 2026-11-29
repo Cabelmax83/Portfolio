@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Maxence Cabellan — Portfolio Informatique NSI</title>
+    <meta
+      name="description"
+      content="Découvrez les projets informatiques, démonstrations interactives, compétences techniques et le CV de Maxence Cabellan, élève de première spécialité NSI."
+    />
+    <meta
+      name="keywords"
+      content="Maxence Cabellan, portfolio informatique, première NSI, React, Tailwind CSS, Python, Three.js, développement web, projets étudiants"
+    />
+    <meta name="author" content="Maxence Cabellan" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Maxence Cabellan — Portfolio" />
+    <meta property="og:title" content="Maxence Cabellan — Portfolio Informatique NSI" />
+    <meta
+      property="og:description"
+      content="Découvrez les projets informatiques, démonstrations interactives, compétences techniques et le CV de Maxence Cabellan, élève de première spécialité NSI."
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Maxence Cabellan — Portfolio Informatique NSI" />
+    <meta
+      name="twitter:description"
+      content="Projets informatiques, démonstrations interactives, compétences et CV de Maxence Cabellan (Première NSI)."
+    />
+
+    <!-- Fonts: Outfit (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular/Code) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Maxence Cabellan",
+          "email": "mailto:maxencecabellan@gmail.com",
+          "jobTitle": "Élève de Première — Spécialité Informatique (NSI)",
+          "description": "Développeur passionné par React, Tailwind CSS, Python, l'algorithmique et les interfaces web 2D/3D.",
+          "knowsAbout": [
+            "React",
+            "TypeScript",
+            "Tailwind CSS",
+            "Python",
+            "Three.js",
+            "WebGL",
+            "Algorithmique",
+            "HTML5",
+            "CSS3"
+          ]
+        }
+      }
+    </script>
+
+    <!-- Prevent dark-mode flash before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mc_portfolio_theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased selection:bg-blue-600 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

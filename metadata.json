@@ -1,0 +1,6 @@
+{
+  "name": "Maxence Cabellan — Portfolio NSI & Développement",
+  "description": "Portfolio professionnel de Maxence Cabellan, élève de première en spécialité informatique (NSI) : projets interactifs, gestionnaire de démonstrations multimédias, CV et compétences React, Tailwind CSS, Python et Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
