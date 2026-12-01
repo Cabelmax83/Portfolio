@@ -1,19 +1,12 @@
 import React from 'react';
 
-const ITEMS = [
-  'React 19',
-  'TypeScript',
-  'Tailwind CSS',
-  'Python & NSI',
-  'Three.js & WebGL',
-  'Algorithmique des graphes',
-  'Design Responsive',
-  'Gestes Tactiles',
-  'Référencement SEO',
-];
+interface MarqueeDividerProps {
+  items: string[];
+}
 
-export const MarqueeDivider: React.FC = () => {
-  const track = [...ITEMS, ...ITEMS];
+export const MarqueeDivider: React.FC<MarqueeDividerProps> = ({ items }) => {
+  if (!items || items.length === 0) return null;
+  const track = [...items, ...items];
 
   return (
     <div

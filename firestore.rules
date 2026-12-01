@@ -1,0 +1,421 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'maxencecabellan@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isShortStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidSiteSection(site) {
+      return site is map &&
+        site.keys().hasAll(['brandName', 'navLabels', 'marqueeItems', 'footerBio', 'footerLinks']) &&
+        site.keys().hasOnly(['brandName', 'navLabels', 'marqueeItems', 'footerBio', 'footerLinks']) &&
+        isShortStr(site.brandName, 120) &&
+        isShortStr(site.footerBio, 400) &&
+        site.navLabels is map &&
+        site.navLabels.keys().hasAll(['apropos', 'services', 'projets', 'temoignages', 'contact', 'contactCta']) &&
+        site.navLabels.keys().hasOnly(['apropos', 'services', 'projets', 'temoignages', 'contact', 'contactCta']) &&
+        isShortStr(site.navLabels.apropos, 60) &&
+        isShortStr(site.navLabels.services, 60) &&
+        isShortStr(site.navLabels.projets, 60) &&
+        isShortStr(site.navLabels.temoignages, 60) &&
+        isShortStr(site.navLabels.contact, 60) &&
+        isShortStr(site.navLabels.contactCta, 60) &&
+        site.marqueeItems is list &&
+        site.marqueeItems.size() <= 24 &&
+        (site.marqueeItems.size() == 0 || isShortStr(site.marqueeItems[0], 100)) &&
+        site.footerLinks is map &&
+        site.footerLinks.keys().hasAll(['aproposLabel', 'servicesLabel', 'projetsLabel', 'topLabel']) &&
+        site.footerLinks.keys().hasOnly(['aproposLabel', 'servicesLabel', 'projetsLabel', 'topLabel']) &&
+        isShortStr(site.footerLinks.aproposLabel, 60) &&
+        isShortStr(site.footerLinks.servicesLabel, 60) &&
+        isShortStr(site.footerLinks.projetsLabel, 60) &&
+        isShortStr(site.footerLinks.topLabel, 60);
+    }
+
+    function isValidHeroSection(hero) {
+      return hero is map &&
+        hero.keys().hasAll([
+          'roleBadge',
+          'eyebrow',
+          'headline',
+          'subtitle',
+          'pitch',
+          'primaryCtaLabel',
+          'secondaryCtaLabel',
+          'canvasLabel',
+          'canvasHint',
+          'proofStats'
+        ]) &&
+        hero.keys().hasOnly([
+          'roleBadge',
+          'eyebrow',
+          'headline',
+          'subtitle',
+          'pitch',
+          'primaryCtaLabel',
+          'secondaryCtaLabel',
+          'canvasLabel',
+          'canvasHint',
+          'proofStats'
+        ]) &&
+        isShortStr(hero.roleBadge, 200) &&
+        isShortStr(hero.eyebrow, 200) &&
+        isShortStr(hero.headline, 300) &&
+        isShortStr(hero.subtitle, 240) &&
+        isShortStr(hero.pitch, 600) &&
+        isShortStr(hero.primaryCtaLabel, 80) &&
+        isShortStr(hero.secondaryCtaLabel, 80) &&
+        isShortStr(hero.canvasLabel, 120) &&
+        isShortStr(hero.canvasHint, 120) &&
+        hero.proofStats is list &&
+        hero.proofStats.size() <= 8 &&
+        (hero.proofStats.size() == 0 || (
+          hero.proofStats[0] is map &&
+          isShortStr(hero.proofStats[0].value, 60) &&
+          isShortStr(hero.proofStats[0].label, 240)
+        ));
+    }
+
+    function isValidAboutSection(about) {
+      return about is map &&
+        about.keys().hasAll(['eyebrow', 'title', 'description', 'values', 'profile', 'skills', 'devTools']) &&
+        about.keys().hasOnly(['eyebrow', 'title', 'description', 'values', 'profile', 'skills', 'devTools']) &&
+        isShortStr(about.eyebrow, 160) &&
+        isShortStr(about.title, 260) &&
+        isShortStr(about.description, 1600) &&
+        about.values is list &&
+        about.values.size() <= 8 &&
+        (about.values.size() == 0 || (
+          about.values[0] is map &&
+          isShortStr(about.values[0].title, 120) &&
+          isShortStr(about.values[0].description, 400)
+        )) &&
+        about.profile is map &&
+        about.profile.keys().hasAll([
+          'fullName',
+          'portraitImage',
+          'cardSubtitle',
+          'cardTagline',
+          'formationLabel',
+          'formationValue',
+          'approachLabel',
+          'approachValue',
+          'printCvLabel',
+          'downloadCvLabel'
+        ]) &&
+        about.profile.keys().hasOnly([
+          'fullName',
+          'portraitImage',
+          'cardSubtitle',
+          'cardTagline',
+          'formationLabel',
+          'formationValue',
+          'approachLabel',
+          'approachValue',
+          'printCvLabel',
+          'downloadCvLabel'
+        ]) &&
+        isShortStr(about.profile.fullName, 120) &&
+        isShortStr(about.profile.portraitImage, 350000) &&
+        isShortStr(about.profile.cardSubtitle, 180) &&
+        isShortStr(about.profile.cardTagline, 180) &&
+        isShortStr(about.profile.formationLabel, 80) &&
+        isShortStr(about.profile.formationValue, 220) &&
+        isShortStr(about.profile.approachLabel, 80) &&
+        isShortStr(about.profile.approachValue, 220) &&
+        isShortStr(about.profile.printCvLabel, 80) &&
+        isShortStr(about.profile.downloadCvLabel, 80) &&
+        about.skills is list &&
+        about.skills.size() <= 12 &&
+        (about.skills.size() == 0 || (
+          about.skills[0] is map &&
+          isShortStr(about.skills[0].name, 140)
+        )) &&
+        about.devTools is list &&
+        about.devTools.size() <= 12 &&
+        (about.devTools.size() == 0 || (
+          about.devTools[0] is map &&
+          isShortStr(about.devTools[0].name, 140)
+        ));
+    }
+
+    function isValidServicesSection(services) {
+      return services is map &&
+        services.keys().hasAll(['eyebrow', 'title', 'subtitle', 'packages']) &&
+        services.keys().hasOnly(['eyebrow', 'title', 'subtitle', 'packages']) &&
+        isShortStr(services.eyebrow, 160) &&
+        isShortStr(services.title, 260) &&
+        isShortStr(services.subtitle, 500) &&
+        services.packages is list &&
+        services.packages.size() <= 8 &&
+        (services.packages.size() == 0 || (
+          services.packages[0] is map &&
+          isShortStr(services.packages[0].name, 120) &&
+          isShortStr(services.packages[0].price, 80)
+        ));
+    }
+
+    function isValidContactSection(cs) {
+      return cs is map &&
+        cs.keys().hasAll([
+          'eyebrow',
+          'title',
+          'subtitle',
+          'nameLabel',
+          'namePlaceholder',
+          'emailInputLabel',
+          'emailPlaceholder',
+          'subjectLabel',
+          'subjectPlaceholder',
+          'messageLabel',
+          'messagePlaceholder',
+          'submitLabel',
+          'directMailLabel'
+        ]) &&
+        cs.keys().hasOnly([
+          'eyebrow',
+          'title',
+          'subtitle',
+          'nameLabel',
+          'namePlaceholder',
+          'emailInputLabel',
+          'emailPlaceholder',
+          'subjectLabel',
+          'subjectPlaceholder',
+          'messageLabel',
+          'messagePlaceholder',
+          'submitLabel',
+          'directMailLabel'
+        ]) &&
+        isShortStr(cs.eyebrow, 160) &&
+        isShortStr(cs.title, 260) &&
+        isShortStr(cs.subtitle, 500) &&
+        isShortStr(cs.nameLabel, 120) &&
+        isShortStr(cs.namePlaceholder, 160) &&
+        isShortStr(cs.emailInputLabel, 120) &&
+        isShortStr(cs.emailPlaceholder, 160) &&
+        isShortStr(cs.subjectLabel, 120) &&
+        isShortStr(cs.subjectPlaceholder, 200) &&
+        isShortStr(cs.messageLabel, 160) &&
+        isShortStr(cs.messagePlaceholder, 240) &&
+        isShortStr(cs.submitLabel, 80) &&
+        isShortStr(cs.directMailLabel, 100);
+    }
+
+    function isValidContactInfo(info) {
+      return info is map &&
+        info.keys().hasAll([
+          'email',
+          'emailLabel',
+          'discordHandle',
+          'discordUrl',
+          'discordLabel',
+          'locationText',
+          'locationLabel',
+          'platformsLabel',
+          'githubUrl',
+          'githubLabel',
+          'linkedinUrl',
+          'linkedinLabel',
+          'maltUrl',
+          'maltLabel'
+        ]) &&
+        info.keys().hasOnly([
+          'email',
+          'emailLabel',
+          'discordHandle',
+          'discordUrl',
+          'discordLabel',
+          'locationText',
+          'locationLabel',
+          'platformsLabel',
+          'githubUrl',
+          'githubLabel',
+          'linkedinUrl',
+          'linkedinLabel',
+          'maltUrl',
+          'maltLabel'
+        ]) &&
+        isShortStr(info.email, 160) &&
+        isShortStr(info.emailLabel, 100) &&
+        isShortStr(info.discordHandle, 100) &&
+        isShortStr(info.discordUrl, 400) &&
+        isShortStr(info.discordLabel, 100) &&
+        isShortStr(info.locationText, 160) &&
+        isShortStr(info.locationLabel, 100) &&
+        isShortStr(info.platformsLabel, 120) &&
+        isShortStr(info.githubUrl, 400) &&
+        isShortStr(info.githubLabel, 60) &&
+        isShortStr(info.linkedinUrl, 400) &&
+        isShortStr(info.linkedinLabel, 60) &&
+        isShortStr(info.maltUrl, 400) &&
+        isShortStr(info.maltLabel, 60);
+    }
+
+    function isValidSiteGeneral(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'site',
+          'hero',
+          'about',
+          'services',
+          'testimonialsSection',
+          'testimonials',
+          'contactSection',
+          'contactInfo',
+          'cvEducation',
+          'cvExperiences',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'site',
+          'hero',
+          'about',
+          'services',
+          'testimonialsSection',
+          'testimonials',
+          'contactSection',
+          'contactInfo',
+          'cvEducation',
+          'cvExperiences',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isShortStr(data.updatedBy, 128) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        isValidSiteSection(data.site) &&
+        isValidHeroSection(data.hero) &&
+        isValidAboutSection(data.about) &&
+        isValidServicesSection(data.services) &&
+        data.testimonialsSection is map &&
+        data.testimonialsSection.keys().hasAll(['eyebrow', 'title', 'subtitle', 'transitionLabel']) &&
+        data.testimonialsSection.keys().hasOnly(['eyebrow', 'title', 'subtitle', 'transitionLabel']) &&
+        isShortStr(data.testimonialsSection.eyebrow, 160) &&
+        isShortStr(data.testimonialsSection.title, 260) &&
+        isShortStr(data.testimonialsSection.subtitle, 500) &&
+        isShortStr(data.testimonialsSection.transitionLabel, 100) &&
+        data.testimonials is list &&
+        data.testimonials.size() <= 12 &&
+        (data.testimonials.size() == 0 || (
+          data.testimonials[0] is map &&
+          isShortStr(data.testimonials[0].author, 120)
+        )) &&
+        isValidContactSection(data.contactSection) &&
+        isValidContactInfo(data.contactInfo) &&
+        data.cvEducation is list &&
+        data.cvEducation.size() <= 10 &&
+        data.cvExperiences is list &&
+        data.cvExperiences.size() <= 12;
+    }
+
+    function isValidSiteProjects(data) {
+      return data is map &&
+        data.keys().hasAll(['projectsSection', 'projects', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['projectsSection', 'projects', 'updatedBy', 'updatedAt']) &&
+        isShortStr(data.updatedBy, 128) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp &&
+        data.projectsSection is map &&
+        data.projectsSection.keys().hasAll(['eyebrow', 'title', 'subtitle']) &&
+        data.projectsSection.keys().hasOnly(['eyebrow', 'title', 'subtitle']) &&
+        isShortStr(data.projectsSection.eyebrow, 160) &&
+        isShortStr(data.projectsSection.title, 260) &&
+        isShortStr(data.projectsSection.subtitle, 500) &&
+        data.projects is list &&
+        data.projects.size() <= 16 &&
+        (data.projects.size() == 0 || (
+          data.projects[0] is map &&
+          isShortStr(data.projects[0].id, 128) &&
+          isShortStr(data.projects[0].title, 200) &&
+          isShortStr(data.projects[0].summary, 500) &&
+          isShortStr(data.projects[0].framingLine, 700) &&
+          isShortStr(data.projects[0].description, 2000) &&
+          data.projects[0].demos is list &&
+          data.projects[0].demos.size() <= 12
+        ));
+    }
+
+    match /site_content/{docId} {
+      allow get: if isValidId(docId) && (docId == 'general' || docId == 'projects');
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && (
+        (docId == 'general' && isValidSiteGeneral(incoming()) && incoming().updatedAt == request.time) ||
+        (docId == 'projects' && isValidSiteProjects(incoming()) && incoming().updatedAt == request.time)
+      );
+      allow update: if isAdmin() && isValidId(docId) && (
+        (docId == 'general' && isValidSiteGeneral(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'site',
+            'hero',
+            'about',
+            'services',
+            'testimonialsSection',
+            'testimonials',
+            'contactSection',
+            'contactInfo',
+            'cvEducation',
+            'cvExperiences',
+            'updatedBy',
+            'updatedAt'
+          ]) &&
+          incoming().updatedAt == request.time
+        ) ||
+        (docId == 'projects' && isValidSiteProjects(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectsSection',
+            'projects',
+            'updatedBy',
+            'updatedAt'
+          ]) &&
+          incoming().updatedAt == request.time
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

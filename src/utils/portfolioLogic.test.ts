@@ -2,14 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDemoToProject,
+  buildSiteGeneralPayload,
+  buildSiteProjectsPayload,
   detectSwipeDirection,
   filterProjects,
   formatEmbedUrl,
+  isAuthorizedAdminEmail,
+  mergeRemoteSiteContent,
   removeDemoFromProject,
   reorderDemos,
+  sanitizeSiteContentForFirestore,
   validateContactForm,
   validateDemoInput,
 } from './portfolioLogic';
+import { DEFAULT_SITE_CONTENT } from '../data/portfolioData';
 import type { DemoMediaItem, ProjectItem } from '../types/portfolio';
 
 const sampleDemos: DemoMediaItem[] = [
@@ -34,31 +40,74 @@ const sampleDemos: DemoMediaItem[] = [
 const sampleProjects: ProjectItem[] = [
   {
     id: 'p1',
-    title: 'Pathfinder A*',
-    category: 'Python & Algo',
+    title: 'AutoSort Python',
+    category: 'Python & Automatisation',
     year: '2026',
-    summary: 'Visualiseur de graphes',
+    summary: 'Tri automatique de fichiers',
+    framingLine: 'Contexte → Problème → Solution → Stack → Résultat',
     description: 'Description complète',
-    stack: ['Python', 'TypeScript', 'Canvas'],
+    stack: ['Python', 'pathlib'],
     demos: sampleDemos,
   },
   {
     id: 'p2',
-    title: 'NSI Flow',
-    category: 'Web & React',
+    title: 'Vitrine Pro',
+    category: 'Web & Vitrine',
     year: '2026',
-    summary: 'Planner de révisions',
+    summary: 'Landing page services',
+    framingLine: 'Contexte → Problème → Solution → Stack → Résultat',
     description: 'Application web moderne',
     stack: ['React', 'Tailwind CSS'],
     demos: [],
   },
 ];
 
+test('isAuthorizedAdminEmail verifies exact admin email and emailVerified flag', () => {
+  assert.equal(isAuthorizedAdminEmail('maxencecabellan@gmail.com', true, 'maxencecabellan@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('MAXENCECABELLAN@gmail.com', true, 'maxencecabellan@gmail.com'), true);
+  assert.equal(isAuthorizedAdminEmail('maxencecabellan@gmail.com', false, 'maxencecabellan@gmail.com'), false);
+  assert.equal(isAuthorizedAdminEmail('visiteur@gmail.com', true, 'maxencecabellan@gmail.com'), false);
+  assert.equal(isAuthorizedAdminEmail(null, true, 'maxencecabellan@gmail.com'), false);
+});
+
+test('mergeRemoteSiteContent merges partial Firestore payloads safely over defaults', () => {
+  const merged = mergeRemoteSiteContent(
+    DEFAULT_SITE_CONTENT,
+    {
+      hero: { headline: 'Nouveau titre Hero personnalisé' },
+      site: { brandName: 'Maxence Studio' },
+    },
+    {
+      projects: sampleProjects,
+    },
+  );
+  assert.equal(merged.hero.headline, 'Nouveau titre Hero personnalisé');
+  assert.equal(merged.hero.primaryCtaLabel, DEFAULT_SITE_CONTENT.hero.primaryCtaLabel);
+  assert.equal(merged.site.brandName, 'Maxence Studio');
+  assert.equal(merged.projects.length, 2);
+  assert.equal(merged.services.packages.length, DEFAULT_SITE_CONTENT.services.packages.length);
+});
+
+test('buildSiteGeneralPayload and buildSiteProjectsPayload clamp oversized strings and arrays', () => {
+  const oversized = structuredClone(DEFAULT_SITE_CONTENT);
+  oversized.hero.headline = 'A'.repeat(600);
+  const sanitized = sanitizeSiteContentForFirestore(oversized);
+  assert.equal(sanitized.hero.headline.length, 300);
+
+  const generalPayload = buildSiteGeneralPayload(oversized, 'uid-admin-123');
+  assert.equal(generalPayload.updatedBy, 'uid-admin-123');
+  assert.equal(generalPayload.hero.headline.length, 300);
+
+  const projectsPayload = buildSiteProjectsPayload(oversized, 'uid-admin-123');
+  assert.equal(projectsPayload.updatedBy, 'uid-admin-123');
+  assert.equal(projectsPayload.projects.length, DEFAULT_SITE_CONTENT.projects.length);
+});
+
 test('filterProjects filters by category and search query', () => {
   assert.equal(filterProjects(sampleProjects, 'Tous').length, 2);
-  assert.equal(filterProjects(sampleProjects, 'Web & React').length, 1);
+  assert.equal(filterProjects(sampleProjects, 'Web & Vitrine').length, 1);
   assert.equal(filterProjects(sampleProjects, 'Tous', 'python').length, 1);
-  assert.equal(filterProjects(sampleProjects, '3D & Graphisme').length, 0);
+  assert.equal(filterProjects(sampleProjects, 'Bots & Gaming').length, 0);
 });
 
 test('addDemoToProject and removeDemoFromProject mutate immutably', () => {
@@ -150,4 +199,19 @@ test('detectSwipeDirection recognizes left, right, down, and ignores small jitte
   assert.equal(detectSwipeDirection(100, 100, 185, 110), 'right');
   assert.equal(detectSwipeDirection(100, 100, 105, 190), 'down');
   assert.equal(detectSwipeDirection(100, 100, 115, 110), null);
+});
+
+test('DEFAULT_SITE_CONTENT stays within Firestore bounds and is dedicated to NBMP + CV', () => {
+  assert.equal(DEFAULT_SITE_CONTENT.hero.roleBadge, 'Business Management Program — NEXUS');
+  assert.equal(
+    DEFAULT_SITE_CONTENT.hero.headline,
+    'Construire le système business qui libère le temps.',
+  );
+  assert.ok(DEFAULT_SITE_CONTENT.about.description.includes('NBMP'));
+  assert.ok(DEFAULT_SITE_CONTENT.about.description.includes('Polytechnique'));
+  assert.ok(DEFAULT_SITE_CONTENT.about.skills.some((s) => s.highlights.includes('n8n')));
+  assert.ok(DEFAULT_SITE_CONTENT.about.skills.some((s) => s.highlights.includes('Love2D')));
+
+  const sanitized = sanitizeSiteContentForFirestore(DEFAULT_SITE_CONTENT);
+  assert.deepEqual(sanitized, DEFAULT_SITE_CONTENT);
 });

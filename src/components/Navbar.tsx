@@ -1,19 +1,22 @@
 import React from 'react';
 import { Briefcase, FolderKanban, Home, Mail } from 'lucide-react';
+import type { SiteContent } from '../types/portfolio';
 
 interface NavbarProps {
+  site: SiteContent['site'];
   activeSection: string;
   onNavigate: (sectionId: string) => void;
 }
 
-const NAV_ITEMS = [
-  { id: 'projets', label: 'Projets' },
-  { id: 'competences', label: 'Compétences' },
-  { id: 'cv', label: 'CV' },
-  { id: 'contact', label: 'Contact' },
-];
+export const Navbar: React.FC<NavbarProps> = ({ site, activeSection, onNavigate }) => {
+  const navItems = [
+    { id: 'apropos', label: site.navLabels.apropos },
+    { id: 'services', label: site.navLabels.services },
+    { id: 'projets', label: site.navLabels.projets },
+    { id: 'temoignages', label: site.navLabels.temoignages },
+    { id: 'contact', label: site.navLabels.contact },
+  ];
 
-export const Navbar: React.FC<NavbarProps> = ({ activeSection, onNavigate }) => {
   return (
     <>
       {/* Desktop & Mobile Top Header — Strict 3-Zone Contract */}
@@ -28,15 +31,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onNavigate }) => 
             }}
             className="font-display text-base md:text-lg font-bold tracking-tight text-slate-900 dark:text-zinc-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
           >
-            Maxence Cabellan
+            {site.brandName}
           </a>
 
           {/* Zone 2: Clean single-line navigation links */}
           <nav
             aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-zinc-300"
+            className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-slate-600 dark:text-zinc-300"
           >
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
                 <a
@@ -71,13 +74,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onNavigate }) => 
               onClick={() => onNavigate('contact')}
               className="px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 cursor-pointer"
             >
-              Me contacter
+              {site.navLabels.contactCta}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Ergonomic Thumb-Zone Bottom Bar (56px, total sticky height 108px <= 15% of 844px) */}
+      {/* Mobile Ergonomic Thumb-Zone Bottom Bar */}
       <nav
         aria-label="Navigation tactile mobile"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-white/95 dark:bg-zinc-950/95 border-t border-slate-200 dark:border-zinc-800 no-print"
@@ -85,9 +88,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onNavigate }) => 
         <div className="grid grid-cols-4 h-full max-w-md mx-auto">
           {[
             { id: 'accueil', label: 'Accueil', icon: Home },
-            { id: 'projets', label: 'Projets', icon: FolderKanban },
-            { id: 'cv', label: 'CV', icon: Briefcase },
-            { id: 'contact', label: 'Contact', icon: Mail },
+            { id: 'services', label: site.navLabels.services, icon: Briefcase },
+            { id: 'projets', label: site.navLabels.projets, icon: FolderKanban },
+            { id: 'contact', label: site.navLabels.contact, icon: Mail },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSection === tab.id;

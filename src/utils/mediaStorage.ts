@@ -1,6 +1,6 @@
 import type { ProjectItem } from '../types/portfolio';
 
-const STORAGE_KEY = 'mc_portfolio_projects_v1';
+const STORAGE_KEY = 'mc_portfolio_projects_v2';
 const DB_NAME = 'mc_portfolio_media_db';
 const STORE_NAME = 'media_blobs';
 

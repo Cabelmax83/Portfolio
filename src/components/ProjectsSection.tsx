@@ -1,22 +1,31 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, FolderPlus, Play, Plus } from 'lucide-react';
-import type { ProjectCategory, ProjectItem } from '../types/portfolio';
+import { ChevronLeft, ChevronRight, Pencil, Play } from 'lucide-react';
+import type { ProjectCategory, ProjectItem, SiteContent } from '../types/portfolio';
 import { detectSwipeDirection, filterProjects } from '../utils/portfolioLogic';
 import { TiltCard } from './TiltCard';
 
 interface ProjectsSectionProps {
+  projectsSection: SiteContent['projectsSection'];
   projects: ProjectItem[];
+  isAdmin: boolean;
   onSelectProject: (project: ProjectItem) => void;
-  onOpenManager: (projectId?: string) => void;
+  onOpenAdminProject: (projectId?: string) => void;
 }
 
-const CATEGORIES: ProjectCategory[] = ['Tous', 'Web & React', 'Python & Algo', '3D & Graphisme'];
+const CATEGORIES: ProjectCategory[] = [
+  'Tous',
+  'Python & Automatisation',
+  'Bots & Gaming',
+  'Web & Vitrine',
+];
 
 export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
+  projectsSection,
   projects,
+  isAdmin,
   onSelectProject,
-  onOpenManager,
+  onOpenAdminProject,
 }) => {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('Tous');
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -56,21 +65,20 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   return (
     <section
       id="projets"
-      className="py-14 md:py-20 border-b border-slate-200 dark:border-zinc-800"
+      className="py-16 md:py-24 border-b border-slate-200 dark:border-zinc-800"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header + Category Filters */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
             <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mb-2">
-              01. Projets & Démonstrations
+              {projectsSection.eyebrow}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-zinc-50 text-balance">
-              Réalisations techniques et espaces de démonstration.
+              {projectsSection.title}
             </h2>
             <p className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-2xl">
-              Chaque projet inclut des démonstrations interactives ou multimédias prêtes à tester,
-              ainsi qu’un studio dédié pour insérer vos vidéos et captures.
+              {projectsSection.subtitle}
             </p>
           </div>
 
@@ -102,14 +110,16 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => onOpenManager()}
-              className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-xs font-semibold text-white bg-slate-900 dark:bg-zinc-100 dark:text-zinc-950 hover:bg-slate-800 dark:hover:bg-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Ajouter / Gérer les démos</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onOpenAdminProject()}
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] text-xs font-semibold text-white bg-slate-900 dark:bg-zinc-100 dark:text-zinc-950 hover:bg-slate-800 dark:hover:bg-white rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Gérer projets (Admin)</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -130,8 +140,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <div key={project.id} className="w-full shrink-0">
                       <ProjectCard
                         project={project}
+                        isAdmin={isAdmin}
                         onSelect={() => onSelectProject(project)}
-                        onManage={() => onOpenManager(project.id)}
+                        onManage={() => onOpenAdminProject(project.id)}
                       />
                     </div>
                   ))}
@@ -169,8 +180,8 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
           )}
         </div>
 
-        {/* Desktop & Tablet Bento Grid (>= md) */}
-        <div className="hidden md:grid md:grid-cols-2 gap-6 lg:gap-8">
+        {/* Desktop & Tablet 3-Column Bento Grid (>= md) */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
           {filtered.map((project, idx) => (
             <motion.div
               key={project.id}
@@ -182,8 +193,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               <TiltCard maxTilt={4} className="h-full">
                 <ProjectCard
                   project={project}
+                  isAdmin={isAdmin}
                   onSelect={() => onSelectProject(project)}
-                  onManage={() => onOpenManager(project.id)}
+                  onManage={() => onOpenAdminProject(project.id)}
                 />
               </TiltCard>
             </motion.div>
@@ -196,11 +208,17 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
 interface ProjectCardProps {
   project: ProjectItem;
+  isAdmin: boolean;
   onSelect: () => void;
   onManage: () => void;
 }
 
-const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onManage }) => {
+const ProjectCard: React.FC<ProjectCardProps> = ({
+  project,
+  isAdmin,
+  onSelect,
+  onManage,
+}) => {
   const [imgError, setImgError] = useState(false);
 
   return (
@@ -216,13 +234,8 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onManage }
             className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.03]"
           />
         ) : (
-          /* Clean architectural geometric SVG fallback for slots without raster cover */
           <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white">
-            <svg
-              viewBox="0 0 240 120"
-              className="w-48 h-24 opacity-80"
-              aria-hidden="true"
-            >
+            <svg viewBox="0 0 240 120" className="w-48 h-24 opacity-80" aria-hidden="true">
               <rect
                 x="12"
                 y="14"
@@ -261,11 +274,14 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onManage }
               {project.demos.length} démo{project.demos.length > 1 ? 's' : ''}
             </span>
           </p>
-          <h3 className="font-display text-xl font-bold text-slate-900 dark:text-zinc-50 mt-1.5">
+          <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-zinc-50 mt-1.5">
             {project.title}
           </h3>
-          <p className="mt-2 text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm font-medium text-blue-700 dark:text-blue-300 leading-relaxed">
             {project.summary}
+          </p>
+          <p className="mt-2 text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+            {project.framingLine}
           </p>
           <p className="mt-3 text-xs font-mono text-slate-500 dark:text-zinc-400">
             {project.stack.join(' / ')}
@@ -283,14 +299,16 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect, onManage }
             <span>Voir les démos ({project.demos.length})</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onManage}
-            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Insérer média</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onManage}
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[42px] text-xs font-medium text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-zinc-700 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Modifier</span>
+            </button>
+          )}
         </div>
       </div>
     </article>

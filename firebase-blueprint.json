@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "SiteGeneralContent": {
+      "title": "SiteGeneralContent",
+      "description": "Global CMS document storing all editable copy, imagery, packages, testimonials, and contact channels for Maxence Cabellan's portfolio.",
+      "type": "object",
+      "properties": {
+        "site": { "type": "object", "description": "Brand name, header nav labels, marquee items, and footer copy." },
+        "hero": { "type": "object", "description": "Hero headline, subtitle, pitch, CTAs, 3D canvas labels, and 4 proof stats." },
+        "about": { "type": "object", "description": "About section copy, values, profile card, portrait image, skills, and dev tools." },
+        "services": { "type": "object", "description": "Services section header and list of freelance packages." },
+        "testimonialsSection": { "type": "object", "description": "Testimonials section eyebrow, title, subtitle, and transition label." },
+        "testimonials": { "type": "array", "description": "Before/After client testimonials." },
+        "contactSection": { "type": "object", "description": "Contact section header and form labels." },
+        "contactInfo": { "type": "object", "description": "Public contact channels (email, Discord, GitHub, LinkedIn, Malt, location)." },
+        "cvEducation": { "type": "array", "description": "Education entries exported in CV." },
+        "cvExperiences": { "type": "array", "description": "Experience entries exported in CV." },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "site",
+        "hero",
+        "about",
+        "services",
+        "testimonialsSection",
+        "testimonials",
+        "contactSection",
+        "contactInfo",
+        "cvEducation",
+        "cvExperiences",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "SiteProjectsContent": {
+      "title": "SiteProjectsContent",
+      "description": "CMS document storing the projects section copy and full array of portfolio projects with multimedia demos.",
+      "type": "object",
+      "properties": {
+        "projectsSection": { "type": "object", "description": "Projects section eyebrow, title, subtitle, and button labels." },
+        "projects": { "type": "array", "description": "Portfolio projects with cover images, framing lines, stack, and demos." },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectsSection", "projects", "updatedBy", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Optional explicit admin UID record managed out-of-band.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Read-only connection verification document.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/SiteGeneralContent" },
+      "description": "Stores fixed CMS documents ('general' and 'projects'). Publicly readable via direct get; writable strictly by verified owner/admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Read-only self-check admin registry; client writes disabled."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Read-only startup connection probe at /test/connection."
+    }
+  }
+}

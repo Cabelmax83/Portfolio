@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { INITIAL_PROJECTS } from './data/portfolioData';
-import type { ProjectItem } from './types/portfolio';
-import {
-  loadStoredProjects,
-  resetStoredProjects,
-  saveStoredProjects,
-} from './utils/mediaStorage';
+import type { User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
+import { DEFAULT_SITE_CONTENT } from './data/portfolioData';
+import { auth } from './firebase';
+import type { SiteContent } from './types/portfolio';
 import { detectSwipeDirection } from './utils/portfolioLogic';
+import { checkUserIsAdmin, fetchPublishedSiteContent } from './utils/siteContentService';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { MarqueeDivider } from './components/MarqueeDivider';
+import { AboutSection } from './components/AboutSection';
+import { ServicesSection } from './components/ServicesSection';
 import { ProjectsSection } from './components/ProjectsSection';
-import { SkillsAndToolsSection } from './components/SkillsAndToolsSection';
-import { CvSection } from './components/CvSection';
+import { TestimonialsSection } from './components/TestimonialsSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { ProjectDemoLightbox } from './components/ProjectDemoLightbox';
-import { MediaManagerModal } from './components/MediaManagerModal';
+import { AdminStudioModal, type AdminTabId } from './components/AdminStudioModal';
 
-const SECTION_ORDER = ['accueil', 'projets', 'competences', 'cv', 'contact'];
+const SECTION_ORDER = ['accueil', 'apropos', 'services', 'projets', 'temoignages', 'contact'];
 
 export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -28,17 +28,55 @@ export default function App() {
     return false;
   });
 
-  const [projects, setProjects] = useState<ProjectItem[]>(() =>
-    loadStoredProjects(INITIAL_PROJECTS),
-  );
+  const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   const [activeSection, setActiveSection] = useState<string>('accueil');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [managerState, setManagerState] = useState<{
+  const [preselectedSubject, setPreselectedSubject] = useState<string>('');
+  const [adminModal, setAdminModal] = useState<{
     open: boolean;
+    tab?: AdminTabId;
     projectId?: string;
-  }>({ open: false });
+  }>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('admin') === '1' || window.location.hash === '#admin') {
+        return { open: true, tab: 'general' };
+      }
+    }
+    return { open: false };
+  });
 
   const gestureStart = useRef<{ x: number; y: number } | null>(null);
+
+  // Firebase Auth listener -> resolves owner-only admin status
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      const verifiedAdmin = await checkUserIsAdmin(nextUser);
+      setIsAdmin(verifiedAdmin);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Load published CMS content from Firestore for all visitors
+  useEffect(() => {
+    let active = true;
+    fetchPublishedSiteContent(DEFAULT_SITE_CONTENT)
+      .then((remote) => {
+        if (active) {
+          setSiteContent(remote);
+        }
+      })
+      .catch(() => {
+        // Fallback to DEFAULT_SITE_CONTENT if Firestore is unreachable or unseeded
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -54,16 +92,6 @@ export default function App() {
     });
   }, []);
 
-  const handleUpdateProjects = useCallback((next: ProjectItem[]) => {
-    setProjects(next);
-    saveStoredProjects(next);
-  }, []);
-
-  const handleResetDefaults = useCallback(() => {
-    resetStoredProjects();
-    setProjects(INITIAL_PROJECTS);
-  }, []);
-
   const navigateToSection = useCallback((sectionId: string) => {
     setActiveSection(sectionId);
     const el = document.getElementById(sectionId);
@@ -71,6 +99,14 @@ export default function App() {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, []);
+
+  const handleSelectPackage = useCallback(
+    (packageName: string, price: string) => {
+      setPreselectedSubject(`${packageName} (${price})`);
+      navigateToSection('contact');
+    },
+    [navigateToSection],
+  );
 
   // Track active section while scrolling
   useEffect(() => {
@@ -93,11 +129,10 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
-  // Global touch-edge horizontal gesture navigation between major portfolio sections (when no modal is open)
+  // Global touch-edge horizontal gesture navigation between major portfolio sections
   const handleGlobalTouchStart = (e: React.TouchEvent) => {
-    if (selectedProjectId || managerState.open) return;
+    if (selectedProjectId || adminModal.open) return;
     const t = e.touches[0];
-    // Trigger section-level swipe only if touch originates near screen edges or non-carousel areas
     if (t.clientX < 44 || t.clientX > window.innerWidth - 44) {
       gestureStart.current = { x: t.clientX, y: t.clientY };
     } else {
@@ -125,13 +160,8 @@ export default function App() {
   };
 
   const selectedProject = useMemo(
-    () => projects.find((p) => p.id === selectedProjectId) || null,
-    [projects, selectedProjectId],
-  );
-
-  const totalDemoCount = useMemo(
-    () => projects.reduce((sum, p) => sum + p.demos.length, 0),
-    [projects],
+    () => siteContent.projects.find((p) => p.id === selectedProjectId) || null,
+    [siteContent.projects, selectedProjectId],
   );
 
   return (
@@ -140,51 +170,88 @@ export default function App() {
       onTouchEnd={handleGlobalTouchEnd}
       className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 transition-colors duration-200"
     >
-      <Navbar activeSection={activeSection} onNavigate={navigateToSection} />
+      <Navbar
+        site={siteContent.site}
+        activeSection={activeSection}
+        onNavigate={navigateToSection}
+      />
 
       <main>
         <HeroSection
+          hero={siteContent.hero}
           isDark={isDark}
+          isAdmin={isAdmin}
           onToggleTheme={toggleTheme}
           onNavigate={navigateToSection}
-          onOpenMediaManager={() => setManagerState({ open: true })}
-          projectCount={projects.length}
-          demoCount={totalDemoCount}
+          onOpenAdminStudio={() => setAdminModal({ open: true, tab: 'hero' })}
         />
 
-        <MarqueeDivider />
+        <MarqueeDivider items={siteContent.site.marqueeItems} />
+
+        <AboutSection
+          about={siteContent.about}
+          heroRole={siteContent.hero.roleBadge}
+          heroPitch={siteContent.hero.pitch}
+          contactEmail={siteContent.contactInfo.email}
+          discordHandle={siteContent.contactInfo.discordHandle}
+          cvEducation={siteContent.cvEducation}
+          cvExperiences={siteContent.cvExperiences}
+        />
+
+        <ServicesSection
+          services={siteContent.services}
+          onSelectPackage={handleSelectPackage}
+        />
 
         <ProjectsSection
-          projects={projects}
+          projectsSection={siteContent.projectsSection}
+          projects={siteContent.projects}
+          isAdmin={isAdmin}
           onSelectProject={(project) => setSelectedProjectId(project.id)}
-          onOpenManager={(projectId) => setManagerState({ open: true, projectId })}
+          onOpenAdminProject={(projectId) =>
+            setAdminModal({ open: true, tab: 'projects', projectId })
+          }
         />
 
-        <SkillsAndToolsSection />
+        <TestimonialsSection
+          testimonialsSection={siteContent.testimonialsSection}
+          testimonials={siteContent.testimonials}
+        />
 
-        <CvSection />
-
-        <ContactSection />
+        <ContactSection
+          brandName={siteContent.site.brandName}
+          contactSection={siteContent.contactSection}
+          contactInfo={siteContent.contactInfo}
+          preselectedSubject={preselectedSubject}
+        />
       </main>
 
-      <Footer onNavigate={navigateToSection} />
+      <Footer
+        site={siteContent.site}
+        isAdmin={isAdmin}
+        onNavigate={navigateToSection}
+        onOpenAdmin={() => setAdminModal({ open: true, tab: 'general' })}
+      />
 
       <ProjectDemoLightbox
         project={selectedProject}
+        isAdmin={isAdmin}
         onClose={() => setSelectedProjectId(null)}
-        onOpenManagerForProject={(projectId) => {
+        onOpenAdminForProject={(projectId) => {
           setSelectedProjectId(null);
-          setManagerState({ open: true, projectId });
+          setAdminModal({ open: true, tab: 'projects', projectId });
         }}
       />
 
-      <MediaManagerModal
-        isOpen={managerState.open}
-        initialProjectId={managerState.projectId}
-        projects={projects}
-        onUpdateProjects={handleUpdateProjects}
-        onResetDefaults={handleResetDefaults}
-        onClose={() => setManagerState({ open: false })}
+      <AdminStudioModal
+        isOpen={adminModal.open}
+        initialTab={adminModal.tab}
+        initialProjectId={adminModal.projectId}
+        user={user}
+        isAdmin={isAdmin}
+        content={siteContent}
+        onContentPublished={(next) => setSiteContent(next)}
+        onClose={() => setAdminModal({ open: false })}
       />
     </div>
   );

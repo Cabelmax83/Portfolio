@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FolderPlus, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import type { DemoMediaItem, ProjectItem } from '../types/portfolio';
 import { detectSwipeDirection, formatEmbedUrl } from '../utils/portfolioLogic';
 import { loadMediaBlobUrl } from '../utils/mediaStorage';
@@ -7,14 +7,16 @@ import { InteractiveDemoSandbox } from './InteractiveDemoSandbox';
 
 interface ProjectDemoLightboxProps {
   project: ProjectItem | null;
+  isAdmin: boolean;
   onClose: () => void;
-  onOpenManagerForProject: (projectId: string) => void;
+  onOpenAdminForProject: (projectId: string) => void;
 }
 
 export const ProjectDemoLightbox: React.FC<ProjectDemoLightboxProps> = ({
   project,
+  isAdmin,
   onClose,
-  onOpenManagerForProject,
+  onOpenAdminForProject,
 }) => {
   const [slideIndex, setSlideIndex] = useState(0);
   const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
@@ -24,7 +26,7 @@ export const ProjectDemoLightbox: React.FC<ProjectDemoLightboxProps> = ({
     setSlideIndex(0);
   }, [project?.id]);
 
-  // Hydrate any locally uploaded IndexedDB media blobs
+  // Hydrate any locally cached IndexedDB media blobs if present
   useEffect(() => {
     if (!project) return;
     let active = true;
@@ -142,15 +144,17 @@ export const ProjectDemoLightbox: React.FC<ProjectDemoLightboxProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onOpenManagerForProject(project.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FolderPlus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Gérer les démos</span>
-              <span className="sm:hidden">Gérer</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onOpenAdminForProject(project.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Modifier (Admin)</span>
+                <span className="sm:hidden">Admin</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -262,18 +266,17 @@ export const ProjectDemoLightbox: React.FC<ProjectDemoLightboxProps> = ({
           ) : (
             <div className="py-12 px-6 text-center rounded-xl border border-dashed border-slate-300 dark:border-zinc-700">
               <p className="text-sm font-medium text-slate-800 dark:text-zinc-200">
-                Aucune démonstration multimédia n’est encore ajoutée pour ce projet.
+                Aucune démonstration multimédia n’est encore publiée pour ce projet.
               </p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 mb-4">
-                Ajoutez une capture d’écran, une vidéo MP4/WebM ou un lien de démonstration en ligne.
-              </p>
-              <button
-                type="button"
-                onClick={() => onOpenManagerForProject(project.id)}
-                className="px-4 py-2 min-h-[40px] text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
-              >
-                Ajouter une démonstration
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminForProject(project.id)}
+                  className="mt-4 px-4 py-2 min-h-[40px] text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+                >
+                  Ajouter une démonstration (Admin)
+                </button>
+              )}
             </div>
           )}
 
